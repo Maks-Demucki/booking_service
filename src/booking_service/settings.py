@@ -1,8 +1,11 @@
 from datetime import timedelta
 from pathlib import Path
+from typing import Literal
 
 import dj_database_url
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from booking_service.logging_setup import setup_logging
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -12,13 +15,19 @@ class AppSettings(BaseSettings):
     DEBUG: bool = True
     SECRET_KEY: str
     ALLOWED_HOSTS: list[str] = ["localhost", "127.0.0.1"]
+    APP_ENV: Literal["dev", "prod"] = "dev"
+    LOG_LEVEL: str = "INFO"
 
     model_config = SettingsConfigDict(
-        env_file=BASE_DIR.parent / ".env.example", env_file_encoding="utf-8", case_sensitive=True
+        env_file=BASE_DIR.parent / ".env.example",
+        env_file_encoding="utf-8",
+        case_sensitive=True,
+        extra="ignore",
     )
 
 
 config = AppSettings()  # type: ignore[call-arg]
+setup_logging(config.APP_ENV, config.LOG_LEVEL)
 
 
 SECRET_KEY = config.SECRET_KEY
@@ -45,6 +54,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "apps.api.middleware.RequestLoggingMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",

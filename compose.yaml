@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:17-alpine
+    env_file:
+      - .env.example
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: .
+    env_file:
+      - .env.example
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - logs_data:/app/logs
+    ports:
+      - "8000:8000"
+    command: sh -c "poetry run python manage.py migrate --noinput && poetry run python manage.py runserver 0.0.0.0:8000"
+
+volumes:
+  postgres_data:
+  logs_data:
