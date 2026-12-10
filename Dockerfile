@@ -13,11 +13,12 @@ RUN pip install --no-cache-dir "poetry==2.4.1" \
     && chown -R app:app /app
 
 COPY pyproject.toml poetry.lock ./
-RUN poetry install --only main --no-root --no-ansi
+RUN poetry install --with dev --no-root --no-ansi
 
 COPY --chown=app:app manage.py ./
 COPY --chown=app:app src ./src
 COPY --chown=app:app .env.example ./.env.example
+COPY --chown=app:app pytest.ini ./
 
 USER app
 

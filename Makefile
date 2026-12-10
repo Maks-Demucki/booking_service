@@ -2,7 +2,7 @@ PY_SRCS=src
 
 MANAGE = poetry run python manage.py
 
-.PHONY: lint fmt type run collectstatic test
+.PHONY: lint fmt type start stop collectstatic test
 
 lint:
 	poetry run ruff check $(PY_SRCS) --fix
@@ -14,11 +14,14 @@ type:
 	poetry run mypy $(PY_SRCS)
 
 run:
-	$(MANAGE) runserver
+	docker compose up --build -d
+
+stop:
+	docker compose down
 
 collectstatic:
 	$(MANAGE) collectstatic --noinput
 test:
-	poetry run pytest
+	docker compose exec backend poetry run pytest
 
 check: lint fmt type
