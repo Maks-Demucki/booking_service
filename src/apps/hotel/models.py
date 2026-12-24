@@ -1,4 +1,6 @@
 from django.conf import settings
+from django.contrib.postgres.constraints import ExclusionConstraint
+from django.contrib.postgres.fields import RangeOperators
 from django.core.validators import MinValueValidator
 from django.db import models
 
@@ -32,6 +34,25 @@ class Booking(models.Model):
     room = models.ForeignKey(HotelRoom, on_delete=models.CASCADE)
     date_start = models.DateField()
     date_end = models.DateField()
+
+    class Meta:
+        constraints = [
+            ExclusionConstraint(
+                name="exclude_overlapping_bookings",
+                expressions=[
+                    ("room", "="),
+                    (
+                        models.Func(
+                            models.F("date_start"),
+                            models.F("date_end"),
+                            models.Value("[]"),
+                            function="daterange",
+                        ),
+                        RangeOperators.OVERLAPS,
+                    ),
+                ],
+            )
+        ]
 
     def __str__(self):
         return f"{self.room} ({self.date_start} — {self.date_end})"

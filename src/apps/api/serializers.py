@@ -50,8 +50,8 @@ class BookingWriteSerializer(serializers.ModelSerializer):
         if room and start and end:
             overlaps = Booking.objects.filter(
                 room=room,
-                date_start__lt=end,
-                date_end__gt=start,
+                date_start__lte=end,
+                date_end__gte=start,
             )
             if instance:
                 overlaps = overlaps.exclude(pk=instance.pk)

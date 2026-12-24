@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.db import IntegrityError
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import status
 from rest_framework.authentication import BaseAuthentication
@@ -64,11 +65,35 @@ class BookingViewSet(ModelViewSet):
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        self.perform_create(serializer)
+        try:
+            self.perform_create(serializer)
+        except IntegrityError as e:
+            if "exclude_overlapping_bookings" in str(e):
+                return Response(
+                    {"detail": "Номер уже забронирован на эти даты."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            raise
 
         response_serializer = BookingCreateResponseSerializer(serializer.instance)
         headers = self.get_success_headers(response_serializer.data)
         return Response(response_serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop("partial", False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        try:
+            self.perform_update(serializer)
+        except IntegrityError as e:
+            if "exclude_overlapping_bookings" in str(e):
+                return Response(
+                    {"detail": "Номер уже забронирован на эти даты."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            raise
+        return Response(serializer.data)
 
 
 class RegisterViewSet(CreateModelMixin, GenericViewSet):

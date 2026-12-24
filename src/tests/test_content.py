@@ -158,6 +158,29 @@ def test_booking_rejects_overlapping_dates(user, user_client, room):
 
 
 @pytest.mark.django_db
+def test_booking_rejects_inclusive_shared_end_date(user, user_client, room):
+    Booking.objects.create(
+        owner=user,
+        room=room,
+        date_start="2031-02-01",
+        date_end="2031-02-04",
+    )
+
+    response = user_client.post(
+        "/api/v1/bookings/",
+        {
+            "room_id": room.pk,
+            "date_start": "2031-02-04",
+            "date_end": "2031-02-06",
+        },
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert Booking.objects.count() == 1
+
+
+@pytest.mark.django_db
 def test_deleting_room_deletes_its_bookings(staff_client, user, room):
     booking = Booking.objects.create(
         owner=user,
