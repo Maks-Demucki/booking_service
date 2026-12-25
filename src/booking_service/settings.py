@@ -52,7 +52,10 @@ INSTALLED_APPS = [
     "drf_spectacular_sidecar",
     "apps.api.apps.ApiConfig",
     "apps.hotel.apps.HotelConfig",
+    "apps.users.apps.UsersConfig",
 ]
+
+AUTH_USER_MODEL = "users.User"
 
 MIDDLEWARE = [
     "apps.api.middleware.RequestLoggingMiddleware",
