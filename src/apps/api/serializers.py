@@ -1,4 +1,6 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from rest_framework import serializers
 
@@ -24,7 +26,7 @@ class BookingSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Booking
-        fields = ("booking_id", "date_start", "date_end")
+        fields = ("booking_id", "room_id", "date_start", "date_end")
 
 
 class BookingWriteSerializer(serializers.ModelSerializer):
@@ -84,6 +86,11 @@ class RegisterSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         if attrs["password"] != attrs["password_confirm"]:
             raise serializers.ValidationError({"password": "Пароли не совпадают."})
+
+        try:
+            validate_password(attrs["password"])
+        except ValidationError as e:
+            raise serializers.ValidationError({"password": list(e.messages)}) from e
 
         if User.objects.filter(email=attrs["email"]).exists():
             raise serializers.ValidationError(

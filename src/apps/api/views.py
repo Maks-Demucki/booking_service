@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.filters import OrderingFilter
@@ -31,6 +32,7 @@ class HotelRoomViewSet(ModelViewSet):
     filter_backends = (OrderingFilter,)
     ordering_fields = ("price", "created_at")
 
+    @extend_schema(request=HotelRoomSerializer, responses={201: HotelRoomCreateResponseSerializer})
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -62,6 +64,7 @@ class BookingViewSet(ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
 
+    @extend_schema(request=BookingSerializer, responses={201: BookingCreateResponseSerializer})
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -102,6 +105,20 @@ class RegisterViewSet(CreateModelMixin, GenericViewSet):
     permission_classes = (AllowAny,)
     authentication_classes: list[type[BaseAuthentication]] = []
 
+    @extend_schema(
+        request=RegisterSerializer,
+        responses={
+            201: {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "Пользователь успешно зарегистрирован.",
+                    }
+                },
+            }
+        },
+    )
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
